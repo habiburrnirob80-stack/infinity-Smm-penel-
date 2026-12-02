@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Amar SMM</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="assets/css/style.css?v=13">
+
+<script>
+  (function(){
+    try{
+      var tg = window.Telegram.WebApp;
+      tg.setHeaderColor && tg.setHeaderColor('#F6F7F9');
+      tg.setBackgroundColor && tg.setBackgroundColor('#F6F7F9');
+    }catch(e){}
+  })();
+</script>
+</head>
+<body>
+
+<div id="preloader">
+  <div class="preloader-mark">AS</div>
+  <div id="preloader-percentage">0%</div>
+</div>
+<div id="preloader-footer"><a href="#" id="preloader-channel-link" target="_blank">Powered by Amar SMM</a></div>
+
+<div id="force-join-gate" class="hidden">
+  <div class="fjg-icon"><i class="fa-solid fa-lock"></i></div>
+  <h1 class="fjg-title">Access Required</h1>
+  <p class="fjg-sub">Join our official channels to verify your identity and unlock the application.</p>
+  <div class="fjg-list" id="fjg-list"></div>
+  <div class="fjg-bottom">
+    <button class="btn fjg-verify-btn" id="fjg-verify-btn">
+      <span class="button-text">Verify &amp; Continue</span>
+      <div class="spinner hidden"></div>
+    </button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ===== Top bar ===== -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">AS</div>
+      <div class="brand-name" id="brand-name-text">Amar SMM</div>
+    </div>
+    <div id="profile-pic"><i class="fa-solid fa-user"></i></div>
+  </div>
+
+  <!-- ===== HOME VIEW — wallet, stats, new order ===== -->
+  <section id="view-home" class="view">
+    <div class="balance-card">
+      <div class="balance-top">
+        <div>
+          <div class="balance-label">Wallet Balance</div>
+          <div class="balance-amount"><span id="currency-symbol">৳</span><span id="total-balance">0.00000000</span><small class="currency-unit">BDT</small></div>
+        </div>
+        <i class="fa-solid fa-wallet" style="font-size:20px;color:rgba(255,255,255,.85);"></i>
+      </div>
+      <div class="balance-actions">
+        <button class="btn btn-primary" onclick="document.getElementById('order-card').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-bolt"></i> New Order</button>
+        <button class="btn btn-outline" onclick="switchView('funds')"><i class="fa-solid fa-plus"></i> Add Funds</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-item"><div class="icon"><i class="fa-solid fa-bag-shopping"></i></div><div class="value" id="stat-orders">0</div><div class="label">Total Order</div></div>
+      <div class="stat-item"><div class="icon"><i class="fa-solid fa-arrow-up"></i></div><div class="value" id="stat-spent">0</div><div class="label">Total Spend</div></div>
+      <div class="stat-item"><div class="icon"><i class="fa-solid fa-arrow-down"></i></div><div class="value" id="stat-earned">0</div><div class="label">Total Earn</div></div>
+    </div>
+
+    <div class="card" id="order-card">
+      <h3 class="card-title">New Order</h3>
+      <p class="card-sub">Pick a platform, choose a category and service, and confirm.</p>
+
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="service-search" placeholder="Search a service directly">
+      </div>
+
+      <div class="order-steps">
+        <div>
+          <div class="step-label">Platform</div>
+          <div class="platform-grid" id="platform-grid"></div>
+        </div>
+
+        <div>
+          <div class="step-label">Service</div>
+          <div class="dd" id="service-dd">
+            <button type="button" class="dd-header" id="service-dd-header" disabled>
+              <span class="dd-header-content"><span class="dd-placeholder">Select a platform first</span></span>
+              <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <div class="dd-list hidden" id="service-dd-list"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="step-label">Link</div>
+          <input class="field" id="order-link" type="url" placeholder="https://t.me/yourchannel or profile URL">
+        </div>
+
+        <div>
+          <div class="step-label">Quantity</div>
+          <input class="field" id="order-qty" type="number" placeholder="e.g. 1000" inputmode="numeric">
+          <div class="field-hint" id="qty-hint">Min: — · Max: —</div>
+        </div>
+
+        <div>
+          <div class="step-label">Average time</div>
+          <input class="field field-readonly" id="order-avgtime" readonly value="—">
+        </div>
+
+        <div>
+          <div class="step-label">Charge</div>
+          <input class="field field-readonly" id="order-charge-field" readonly value="">
+        </div>
+
+        <button class="btn btn-submit btn-block" id="confirm-order-button" disabled>
+          <span class="button-text">Submit</span>
+          <div class="spinner hidden"></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live service detail card -->
+    <div class="service-detail-card hidden" id="service-detail-card">
+      <div class="sdc-header">
+        <div class="sdc-badge" id="sdc-id">#100001</div>
+        <div class="sdc-title" id="sdc-title">Service name</div>
+      </div>
+      <div class="sdc-body">
+        <div class="sdc-title-sm">Description</div>
+        <div class="sdc-row"><span>Link:</span><strong id="sdc-link-type">—</strong></div>
+        <div class="sdc-row"><span>Start:</span><strong id="sdc-start">—</strong></div>
+        <div class="sdc-row"><span>Speed:</span><strong id="sdc-speed">—</strong></div>
+        <div class="sdc-row"><span>Refill:</span><strong id="sdc-refill">—</strong></div>
+        <div class="sdc-row" id="sdc-desc-row"><span>Note:</span><strong id="sdc-desc">—</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ADD FUNDS VIEW — premium single-step automatic gateway checkout ===== -->
+  <section id="view-funds" class="view hidden">
+    <div class="funds-hero">
+      <div class="funds-hero-glow"></div>
+      <div class="funds-hero-badge"><i class="fa-solid fa-bolt"></i> Instant &amp; Automatic</div>
+      <div class="funds-hero-label">Wallet Balance</div>
+      <div class="balance-amount funds-hero-balance"><span class="currency-symbol">৳</span><span class="total-balance-mirror">0.00000000</span><small class="currency-unit">BDT</small></div>
+    </div>
+
+    <div class="card funds-card-premium">
+      <div class="amount-hero">
+        <div class="amount-hero-label">Enter Amount</div>
+        <div class="amount-hero-input-wrap">
+          <span class="amount-hero-sym" id="funds-currency-sym">৳</span>
+          <input class="amount-hero-input" id="funds-amount-input" type="number" inputmode="decimal" placeholder="0">
+        </div>
+        <div class="amount-chip-row" id="funds-amount-chips"></div>
+      </div>
+
+      <button class="btn btn-submit btn-block funds-pay-btn" id="funds-pay-btn" disabled>
+        <i class="fa-solid fa-lock"></i>
+        <span class="button-text">Pay Securely Now</span>
+        <div class="spinner hidden"></div>
+      </button>
+
+      <div class="funds-secure-note"><i class="fa-solid fa-shield-halved"></i> Payments are verified automatically — your balance updates instantly, no waiting on approval.</div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Payment History</h3>
+      <p class="card-sub" style="margin-top:-8px;">Shows every deposit attempt — Pending, Approved, Expired or Cancelled.</p>
+      <div id="deposit-requests-list"></div>
+    </div>
+  </section>
+
+  <!-- ===== PROFILE VIEW — API access, docs, history ===== -->
+  <section id="view-profile" class="view hidden">
+    <div class="card" style="display:flex;align-items:center;gap:14px;">
+      <div id="profile-pic-lg"><i class="fa-solid fa-user"></i></div>
+      <div style="min-width:0;flex:1;">
+        <div id="profile-name" style="font-family:var(--font-display);font-weight:800;font-size:16px;">User</div>
+        <div id="profile-id" class="text-dim" style="font-size:12.5px;">ID: —</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="text-dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;">Balance</div>
+        <div style="font-family:var(--font-display);font-weight:800;font-size:15px;color:var(--primary);"><span class="currency-symbol">৳</span><span class="total-balance-mirror">0.00000000</span></div>
+      </div>
+    </div>
+
+    <div class="token-card">
+      <h3 class="card-title">API Access</h3>
+      <p class="card-sub">Place orders programmatically using your personal key.</p>
+      <div class="token-row">
+        <code id="api-token-display">••••••••••••••••••••••••</code>
+        <div class="token-actions">
+          <button class="btn btn-sm btn-ghost" id="copy-token-btn" title="Copy"><i class="fa-solid fa-copy"></i></button>
+          <button class="btn btn-sm btn-ghost" id="regen-token-btn" title="Regenerate"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="referral-card" id="referral-card">
+      <div class="ref-card-glow"></div>
+      <div class="ref-card-top">
+        <div class="ref-card-icon"><i class="fa-solid fa-gift"></i></div>
+        <div>
+          <div class="ref-card-title">Refer &amp; Earn</div>
+          <div class="ref-card-sub" id="ref-bonus-text">Invite friends and earn together</div>
+        </div>
+      </div>
+      <div class="ref-link-row">
+        <input type="text" id="ref-link-input" readonly value="Loading your link…">
+        <button class="btn btn-sm btn-primary" id="ref-copy-btn" title="Copy link"><i class="fa-solid fa-copy"></i></button>
+      </div>
+      <div class="ref-stats-row">
+        <div class="ref-stat"><div class="ref-stat-value" id="ref-count">0</div><div class="ref-stat-label">Friends Joined</div></div>
+        <div class="ref-stat"><div class="ref-stat-value" id="ref-earnings">0.00</div><div class="ref-stat-label">Total Earned</div></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="help-card">
+      <h3 class="card-title">Need Help?</h3>
+      <p class="card-sub">Stay updated or get in touch with our team.</p>
+      <div class="help-links">
+        <a class="fab-card" id="help-channel-link" href="#" target="_blank" style="margin-bottom:10px;">
+          <div class="fab-icon"><i class="fa-brands fa-telegram"></i></div>
+          <div class="fab-text"><div class="fab-title">Join Our Channel</div><div class="fab-sub">Updates, offers &amp; announcements</div></div>
+          <i class="fa-solid fa-chevron-right text-dim"></i>
+        </a>
+        <a class="fab-card" id="help-support-link" href="#" target="_blank" style="margin-bottom:0;">
+          <div class="fab-icon"><i class="fa-solid fa-headset"></i></div>
+          <div class="fab-text"><div class="fab-title">Contact Support</div><div class="fab-sub">We're here to help</div></div>
+          <i class="fa-solid fa-chevron-right text-dim"></i>
+        </a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="pill-row history-tabs-row">
+        <button class="pill active" data-tab="orders" onclick="switchHistoryTab('orders')"><i class="fa-solid fa-bag-shopping"></i> Orders</button>
+        <button class="pill" data-tab="funds" onclick="switchHistoryTab('funds')"><i class="fa-solid fa-coins"></i> Transactions</button>
+      </div>
+
+      <div id="orders-history-controls">
+        <div class="search-box" style="margin-bottom:12px;">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="order-search-input" placeholder="Search order ID or service">
+        </div>
+        <div class="pill-row" id="order-status-filter">
+          <button class="pill active" data-status="all">All</button>
+          <button class="pill" data-status="Pending">Pending</button>
+          <button class="pill" data-status="Processing">In Progress</button>
+          <button class="pill" data-status="Completed">Completed</button>
+        </div>
+      </div>
+
+      <div id="orders-history"></div>
+      <div id="funds-history" class="hidden"></div>
+    </div>
+  </section>
+
+
+</div>
+
+<!-- ===== Nav bar (3 tabs) ===== -->
+<div class="nav-bar">
+  <button class="nav-button active" data-view="home" onclick="switchView('home')"><i class="fa-solid fa-house"></i><span>Home</span></button>
+  <button class="nav-button" data-view="funds" onclick="switchView('funds')"><i class="fa-solid fa-wallet"></i><span>Funds</span></button>
+  <button class="nav-button" data-view="profile" onclick="switchView('profile')"><i class="fa-solid fa-user"></i><span>Profile</span></button>
+</div>
+
+<!-- ===== Modals ===== -->
+<div id="welcomeModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-head"><h3 class="card-title" style="margin:0;" id="welcome-title">Welcome</h3><span class="close-button" onclick="closeModal('welcomeModal')">&times;</span></div>
+    <p id="welcome-message" style="line-height:1.7;font-size:14px;white-space:pre-wrap;color:var(--text-dim);"></p>
+    <button class="btn btn-primary btn-block" onclick="closeModal('welcomeModal')">Got it</button>
+  </div>
+</div>
+
+<div id="multiAccountModal" class="modal center">
+  <div class="modal-content">
+    <h3 class="card-title" style="text-align:center;">⚠️ Access Restricted</h3>
+    <p class="card-sub">This account could not be verified. Please contact support if you believe this is an error.</p>
+  </div>
+</div>
+
+<script src="assets/js/app.js?v=10"></script>
+</body>
+</html>
